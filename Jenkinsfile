@@ -6,6 +6,7 @@ pipeline {
     }
 
     environment {
+        DOCKER_CLI_IMAGE = "docker:27-cli"
         REGISTRY = "ghcr.io"
         CREDS_ID = "ghcr"
     }
@@ -14,20 +15,21 @@ pipeline {
 
         stage('Checkout') {
             steps {
-                git branch: params.BRANCH,
-                    url: params.REPO_URL
+                deleteDir()
+                checkout scm
             }
         }
 
         stage('Build image') {
             steps {
-                script {
-                    sh """
-                      docker build \
-                        -t ${params.IMAGE_NAME}:${params.BRANCH} \
-                        .
-                    """
-                }
+                sh '''
+                  docker run --rm \
+                    -v /var/run/docker.sock:/var/run/docker.sock \
+                    -v "$PWD":/work \
+                    -w /work \
+                    ${DOCKER_CLI_IMAGE} \
+                    docker build -t ${IMAGE_NAME}:${BRANCH} .
+                '''
             }
         }
 
@@ -35,14 +37,16 @@ pipeline {
             steps {
                 withCredentials([
                     usernamePassword(
-                        credentialsId: env.CREDS_ID,
+                        credentialsId: CREDS_ID,
                         usernameVariable: 'REG_USER',
                         passwordVariable: 'REG_PASS'
                     )
                 ]) {
                     sh '''
-                      echo "$REG_PASS" | docker login $REGISTRY \
-                        -u "$REG_USER" --password-stdin
+                      docker run --rm \
+                        -v /var/run/docker.sock:/var/run/docker.sock \
+                        ${DOCKER_CLI_IMAGE} \
+                        sh -c "echo '$REG_PASS' | docker login ${REGISTRY} -u '$REG_USER' --password-stdin"
                     '''
                 }
             }
@@ -50,16 +54,24 @@ pipeline {
 
         stage('Push image') {
             steps {
-                sh """
-                  docker push ${params.IMAGE_NAME}:${params.BRANCH}
-                """
+                sh '''
+                  docker run --rm \
+                    -v /var/run/docker.sock:/var/run/docker.sock \
+                    ${DOCKER_CLI_IMAGE} \
+                    docker push ${IMAGE_NAME}:${BRANCH}
+                '''
             }
         }
     }
 
     post {
         always {
-            sh 'docker logout ghcr.io || true'
+            sh '''
+              docker run --rm \
+                -v /var/run/docker.sock:/var/run/docker.sock \
+                ${DOCKER_CLI_IMAGE} \
+                docker logout ghcr.io || true
+            '''
         }
     }
 }
