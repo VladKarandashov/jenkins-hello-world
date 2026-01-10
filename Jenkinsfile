@@ -30,15 +30,14 @@ pipeline {
             steps {
                 sh '''
                   REAL_WORKSPACE=$(readlink -f "$WORKSPACE")
-
-                  echo "Real workspace: $REAL_WORKSPACE"
+                  echo "Using workspace: $REAL_WORKSPACE"
                   ls -la "$REAL_WORKSPACE"
 
                   docker run --rm \
                     -e DOCKER_BUILDKIT=0 \
                     -v /var/run/docker.sock:/var/run/docker.sock \
-                    -v "$REAL_WORKSPACE":/work \
-                    -w /work \
+                    -v "$REAL_WORKSPACE":"$REAL_WORKSPACE" \
+                    -w "$REAL_WORKSPACE" \
                     ${DOCKER_CLI_IMAGE} \
                     docker build -t ${IMAGE_NAME}:${BRANCH} .
                 '''
