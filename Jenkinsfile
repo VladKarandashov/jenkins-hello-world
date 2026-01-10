@@ -29,13 +29,18 @@ pipeline {
         stage('Build image') {
             steps {
                 sh '''
+                  REAL_WORKSPACE=$(readlink -f "$WORKSPACE")
+
+                  echo "Real workspace: $REAL_WORKSPACE"
+                  ls -la "$REAL_WORKSPACE"
+
                   docker run --rm \
                     -e DOCKER_BUILDKIT=0 \
                     -v /var/run/docker.sock:/var/run/docker.sock \
-                    -v "$WORKSPACE":/work \
+                    -v "$REAL_WORKSPACE":/work \
                     -w /work \
                     ${DOCKER_CLI_IMAGE} \
-                    docker build -f /work/Dockerfile -t ${IMAGE_NAME}:${BRANCH} /work
+                    docker build -t ${IMAGE_NAME}:${BRANCH} .
                 '''
             }
         }
