@@ -34,7 +34,7 @@ pipeline {
                     -v "$WORKSPACE":/work \
                     -w /work \
                     ${DOCKER_CLI_IMAGE} \
-                    docker build -t ${IMAGE_NAME}:${BRANCH} .
+                    sh -c "DOCKER_BUILDKIT=0 docker build -t ${IMAGE_NAME}:${BRANCH} ."
                 '''
             }
         }
