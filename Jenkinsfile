@@ -20,6 +20,12 @@ pipeline {
             }
         }
 
+        stage('Debug workspace') {
+            steps {
+                sh 'ls -la'
+            }
+        }
+
         stage('Build image') {
             steps {
                 sh '''
