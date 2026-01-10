@@ -6,7 +6,7 @@ pipeline {
     }
 
     environment {
-        DOCKER_CLI_IMAGE = "docker:27-cli"
+        DOCKER_CLI_IMAGE = "docker:28-cli"
         REGISTRY = "ghcr.io"
         CREDS_ID = "ghcr"
     }
