@@ -31,7 +31,7 @@ pipeline {
                 sh '''
                   docker run --rm \
                     -v /var/run/docker.sock:/var/run/docker.sock \
-                    -v "$PWD":/work \
+                    -v "$WORKSPACE":/work \
                     -w /work \
                     ${DOCKER_CLI_IMAGE} \
                     docker build -t ${IMAGE_NAME}:${BRANCH} .
