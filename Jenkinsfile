@@ -6,9 +6,10 @@ pipeline {
     }
 
     environment {
-        DOCKER_CLI_IMAGE = "docker:28-cli"
         REGISTRY = "ghcr.io"
         CREDS_ID = "ghcr"
+        BRANCH = "${env.BRANCH_NAME ?: 'master'}"
+        DOCKER_CLI = "docker"
     }
 
     stages {
@@ -29,17 +30,8 @@ pipeline {
         stage('Build image') {
             steps {
                 sh '''
-                  REAL_WORKSPACE=$(readlink -f "$WORKSPACE")
-                  echo "Using workspace: $REAL_WORKSPACE"
-                  ls -la "$REAL_WORKSPACE"
-
-                  docker run --rm \
-                    -e DOCKER_BUILDKIT=0 \
-                    -v /var/run/docker.sock:/var/run/docker.sock \
-                    -v "$REAL_WORKSPACE":"$REAL_WORKSPACE" \
-                    -w "$REAL_WORKSPACE" \
-                    ${DOCKER_CLI_IMAGE} \
-                    docker build -t ${IMAGE_NAME}:${BRANCH} .
+                  echo "Building Docker image..."
+                  ${DOCKER_CLI} build -t ${IMAGE_NAME}:${BRANCH} .
                 '''
             }
         }
@@ -56,7 +48,7 @@ pipeline {
                     sh '''
                       docker run --rm \
                         -v /var/run/docker.sock:/var/run/docker.sock \
-                        ${DOCKER_CLI_IMAGE} \
+                        ${DOCKER_CLI} \
                         sh -c "echo '$REG_PASS' | docker login ${REGISTRY} -u '$REG_USER' --password-stdin"
                     '''
                 }
@@ -68,7 +60,7 @@ pipeline {
                 sh '''
                   docker run --rm \
                     -v /var/run/docker.sock:/var/run/docker.sock \
-                    ${DOCKER_CLI_IMAGE} \
+                    ${DOCKER_CLI} \
                     docker push ${IMAGE_NAME}:${BRANCH}
                 '''
             }
@@ -80,7 +72,7 @@ pipeline {
             sh '''
               docker run --rm \
                 -v /var/run/docker.sock:/var/run/docker.sock \
-                ${DOCKER_CLI_IMAGE} \
+                ${DOCKER_CLI} \
                 docker logout ghcr.io || true
             '''
         }
