@@ -30,11 +30,12 @@ pipeline {
             steps {
                 sh '''
                   docker run --rm \
+                    -e DOCKER_BUILDKIT=0 \
                     -v /var/run/docker.sock:/var/run/docker.sock \
                     -v "$WORKSPACE":/work \
                     -w /work \
                     ${DOCKER_CLI_IMAGE} \
-                    sh -c "DOCKER_BUILDKIT=0 docker build -t ${IMAGE_NAME}:${BRANCH} ."
+                    docker build -t ${IMAGE_NAME}:${BRANCH} .
                 '''
             }
         }
